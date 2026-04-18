@@ -28,18 +28,18 @@ warn() { printf 'WARN: %s\n' "$*" >&2; EXIT=1; }
 # ------------------------------------------------------------------
 say "→ checking relative links..."
 while IFS= read -r -d '' md; do
+  dir="$(dirname "$md")"
   # extract markdown links of the form [text](relative/path.md[#anchor])
-  grep -oE '\]\([^)#]+\.md(#[^)]+)?\)' "$md" 2>/dev/null | \
-    sed -E 's/^\]\(|\)$//g; s/#.*$//' | \
-    while IFS= read -r rel; do
-      [[ -z "$rel" ]] && continue
-      # resolve relative to the file's directory
-      dir="$(dirname "$md")"
-      target="$dir/$rel"
-      if [[ ! -f "$target" ]]; then
-        warn "broken link: $md → $rel"
-      fi
-    done
+  while IFS= read -r rel; do
+    [[ -z "$rel" ]] && continue
+    target="$dir/$rel"
+    if [[ ! -f "$target" ]]; then
+      warn "broken link: $md → $rel"
+    fi
+  done < <(
+    grep -oE '\]\([^)#]+\.md(#[^)]+)?\)' "$md" 2>/dev/null | \
+      sed -E 's/^\]\(|\)$//g; s/#.*$//'
+  )
 done < <(
   [[ -f "$ROOT_MAP" ]] && printf '%s\0' "$ROOT_MAP"
   find "$DOCS_DIR" -type f -name '*.md' -print0
